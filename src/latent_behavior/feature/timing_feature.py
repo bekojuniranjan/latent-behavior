@@ -34,7 +34,7 @@ class PacketLevelTimingFeatureExtractor(BaseEstimator, TransformerMixin):
             # 'inter-arrival_time': self.interval_time
         })
         df['tool'] = df['file_name'].map(lambda x: x.split('.')[0].split("_")[1])
-
+        df['inter-arrival_time'] = df.groupby('file_name')['relative_time'].diff().fillna(0)
         return df
         
 if __name__ == "__main__":
