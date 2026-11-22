@@ -7,8 +7,18 @@ fields_max_value:
   ttl: 255
   tcp_window: 65535
 
-# model Param 
+# selected features
+features_list:
+  - source_port
+  - isn
+  - ip_id 
+  - ttl 
+  - tcp_window
+  - relative_time 
+  - inter-arrival_time
 
+
+# model Param 
 params:
   random_forest:
     n_estimators: 50
