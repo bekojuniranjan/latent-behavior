@@ -7,12 +7,14 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.svm import SVC 
 from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.compose import ColumnTransformer
+from sklearn.model_selection import cross_validate
 
 from src.latent_behavior.feature.field_feature import PacketLevelFieldFeature
 from src.latent_behavior.feature.timing_feature import PacketLevelTimingFeatureExtractor
 from src.latent_behavior.feature.feature_union import DataFrameFeatureUnion
 from src.latent_behavior.feature.max_scaler import MaxScaler
 from src.latent_behavior.feature.feature_selector import FeatureSelector
+
 class BaseFactory:
     def __init__(self):
         pass 
@@ -95,5 +97,15 @@ class LatentBehaviorPrediction(BaseFactory):
         return super().initialize_pipeline(steps)
 
     def cross_validate(self, X, y, *args, **kwargs):
-        self.pipeline.fit(X, y)
-        self.pipeline.predict(X)
+        results = cross_validate(self.pipeline, X, y, return_estimator=True, return_indices=True, *args, **kwargs)
+
+        eval_dfs, summary_metric_list = [], [] 
+
+        for idx, (est, indices) in enumerate(zip(results['estimator'], results['indices']['test'])):
+            eval_df = pd.DataFrame({'true': y[indices]})
+            eval_df['pred'] = self.predict(X.iloc[indices], est)
+            eval_df['fold'] = idx+1 
+            eval_dfs.append(eval_df)
+        
+        eval_df = pd.concat(eval_dfs)
+        return eval_df

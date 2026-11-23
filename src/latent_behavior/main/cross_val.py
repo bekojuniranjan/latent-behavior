@@ -1,10 +1,14 @@
 import os 
 import argparse
+import numpy as np
 import pandas as pd
 
-from src.latent_behavior.utils import get_param
+from src.latent_behavior.utils import get_param, save_param
 from src.latent_behavior.factory import LatentBehaviorPrediction
 from src.latent_behavior.logger import Logger
+from src.latent_behavior.time_based_split import CategoryTimeSeriesSplit
+
+
 from sklearn import set_config
 set_config(transform_output="pandas")
 
@@ -35,8 +39,15 @@ if __name__ == "__main__":
 
     args = arg_parser.parse_args() 
 
-    
+    exp_path = os.path.join('dump', args.run_name)
+    if not os.path.exists(exp_path):
+        os.makedirs(exp_path, exist_ok=True)
+
     params = get_param()
+    params['model_used'] = args.model_type
+
+    save_param(params, os.path.join(exp_path, "params.yaml"))
+    
 
     logger.info("Latent Tool Behavior Cross-validation")
     logger.info(f"Parameters: {params}")
@@ -54,6 +65,15 @@ if __name__ == "__main__":
     logger.info("Preprocessing pcaps files for feature extraction")
     X, y = factory.preprocessing(pcaps=pcaps_file)
 
+    X.to_csv(os.path.join(exp_path, "X_data.csv"), index=False)
+    np.save(os.path.join(exp_path, "y_data.npy"), y)
+
 
     logger.info("Running Cross Validation")
-    results = factory.cross_validate(X, y)
+    eval_df = factory.cross_validate(
+        X, 
+        y, 
+        cv=CategoryTimeSeriesSplit(**params['cross_val']),
+    )
+    eval_df.to_csv(os.path.join(exp_path, 'eval.csv'), index=False)
+

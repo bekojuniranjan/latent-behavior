@@ -28,3 +28,12 @@ params:
     min_impurity_decrease: 0.1
   svc:
     kernel: rbf
+
+
+# cross validation
+cross_val:
+  n_splits: 4 
+  category_col: file_name
+  time_col: packet_id 
+  test_size: 25 
+  gap: 0
