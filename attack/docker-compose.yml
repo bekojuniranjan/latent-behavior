@@ -1,0 +1,37 @@
+services:
+  attacker:
+    build:
+      context: .
+      dockerfile: Dockerfile.attacker
+    container_name: synlab-attacker
+    cap_add: ["NET_RAW", "NET_ADMIN"]
+    networks:
+      lab:
+        ipv4_address: 10.0.0.10
+    tty: true
+    stdin_open: true
+
+  target1:
+    image: debian:12-slim
+    container_name: synlab-target1
+    command: ["sleep", "infinity"]
+    cap_add: ["NET_RAW"]
+    networks:
+      lab:
+        ipv4_address: 10.0.0.11
+
+  target2:
+    image: debian:12-slim
+    container_name: synlab-target2
+    command: ["sleep", "infinity"]
+    cap_add: ["NET_RAW"]
+    networks:
+      lab:
+        ipv4_address: 10.0.0.12
+
+networks:
+  lab:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.0.0.0/24

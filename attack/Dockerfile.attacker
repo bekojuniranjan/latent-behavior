@@ -1,0 +1,38 @@
+# Attacker image — all six tools plus the capture/analysis harness.
+FROM debian:12-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
+
+# masscan is installed from source below, not here — its Debian .deb kept
+# failing to download. Everything else comes from the normal repos.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-scapy \
+        hping3 \
+        zmap \
+        golang-go git ca-certificates \
+        ruby ruby-dev build-essential libpcap-dev \
+        tcpdump tshark \
+        iproute2 iputils-ping \
+    && gem install --no-document packetfu pcaprub \
+    && rm -rf /var/lib/apt/lists/*
+
+# Build masscan from GitHub (avoids the flaky Debian mirror for this one).
+RUN git clone --depth 1 https://github.com/robertdavidgraham/masscan /tmp/masscan \
+    && make -C /tmp/masscan -j4 \
+    && cp /tmp/masscan/bin/masscan /usr/local/bin/masscan \
+    && rm -rf /tmp/masscan
+
+WORKDIR /synlab
+COPY params.env ./params.env
+COPY tools/ ./tools/
+COPY capture/ ./capture/
+
+RUN cd tools && go mod init synlab 2>/dev/null || true && \
+    go get github.com/google/gopacket github.com/google/gopacket/pcap && \
+    go build -o gopacket_syn 06_gopacket_syn.go || \
+    echo "build gopacket_syn manually if offline"
+
+RUN chmod +x tools/*.sh capture/*.sh || true
+CMD ["/bin/bash"]
