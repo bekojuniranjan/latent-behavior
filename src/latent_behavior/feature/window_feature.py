@@ -4,6 +4,8 @@ import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin 
 from scapy.all import PcapReader, TCP
 from src.latent_behavior.feature.field_feature import PacketLevelFieldFeature
+from sklearn.pipeline import Pipeline
+
 
 from scipy.stats import kendalltau
 
@@ -39,6 +41,9 @@ def kendall_monotonicity(x):
     float
         monotonicity number that range from -1 to +1
     """
+    x = np.array(x)
+    if np.all(x == x[0]):
+        return 0
     return kendalltau(np.arange(len(x)), x).statistic
 
 

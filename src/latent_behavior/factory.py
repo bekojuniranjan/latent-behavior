@@ -10,8 +10,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.model_selection import cross_validate
 
 from src.latent_behavior.feature.field_feature import PacketLevelFieldFeature
-from src.latent_behavior.feature.timing_feature import PacketLevelTimingFeatureExtractor
-from src.latent_behavior.feature.feature_union import DataFrameFeatureUnion
+from src.latent_behavior.feature.timing_feature import WindowFeatureExtraction
 from src.latent_behavior.feature.max_scaler import MaxScaler
 from src.latent_behavior.feature.feature_selector import FeatureSelector
 
@@ -57,15 +56,8 @@ class LatentBehaviorPrediction(BaseFactory):
 
     def preprocessing(self, pcaps = None, target='tool'):
         self.feature_pipeline = Pipeline([
-            (
-                "features", DataFrameFeatureUnion(
-                    transformer_list=[
-                        ("packet_level", PacketLevelFieldFeature()), 
-                        ("timing_level", PacketLevelTimingFeatureExtractor())
-                    ],
-                    on=['file_name', 'packet_id', 'tool'], how='inner'
-                ),
-            )
+            ("packet_level", PacketLevelFieldFeature()), 
+            ("timing_level", WindowFeatureExtraction())
         ])
         df = self.feature_pipeline.fit_transform(pcaps)
         X = df.drop(columns=[target])
