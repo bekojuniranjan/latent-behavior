@@ -10,7 +10,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.model_selection import cross_validate
 
 from src.latent_behavior.feature.field_feature import PacketLevelFieldFeature
-from src.latent_behavior.feature.timing_feature import WindowFeatureExtraction
+from src.latent_behavior.feature.window_feature import WindowFeatureExtraction
 from src.latent_behavior.feature.max_scaler import MaxScaler
 from src.latent_behavior.feature.feature_selector import FeatureSelector
 
@@ -78,12 +78,14 @@ class LatentBehaviorPrediction(BaseFactory):
         model = self.models.get(model_type, RandomForestClassifier)
         if steps is None: 
             steps = [
-                (
-                    'column_transformer', ColumnTransformer([
-                        ('max_scaler', MaxScaler(fields_max_value=fields_max_value), list(fields_max_value.keys())),
-                    ], remainder='passthrough', verbose_feature_names_out=False)
-                ),
-                ('feature_selector', FeatureSelector(selected_features=selected_features)),
+                # we do not need Scaler, as we plan to use random forest, which does not necessarily requires the features to be scaled 
+                # However, if we want to use the model like logistic regression, KNN (non-tree based model), Then we will require to scale the features.
+                # 
+                #     'column_transformer', ColumnTransformer([
+                #         ('max_scaler', MaxScaler(fields_max_value=fields_max_value), list(fields_max_value.keys())),
+                #     ], remainder='passthrough', verbose_feature_names_out=False)
+                # ),
+                ('feature_selector', FeatureSelector(selected_features=selected_features)),   # this feature selector will select only those feature listed in params.yaml
                 ('model', model(**model_params))
             ]
         return super().initialize_pipeline(steps)
