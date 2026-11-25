@@ -3,6 +3,8 @@ import argparse
 import numpy as np
 import pandas as pd
 
+from sklearn.model_selection import GroupKFold
+
 from src.latent_behavior.utils import get_param, save_param
 from src.latent_behavior.factory import LatentBehaviorPrediction
 from src.latent_behavior.logger import Logger
@@ -35,6 +37,13 @@ if __name__ == "__main__":
         default="random_forest",
         type=str,
         choices=['random_forest', 'svc']
+    )
+
+    arg_parser.add_argument(
+        "--split",
+        default="group_kfold",
+        type=str,
+        choices=['group_kfold','cat_timeseries']
     )
 
     args = arg_parser.parse_args() 
@@ -70,10 +79,18 @@ if __name__ == "__main__":
 
 
     logger.info("Running Cross Validation")
+    if args.split == "group_kfold":
+        cv = GroupKFold(n_splits=params['cross_val']['n_splits'])
+        groups = X['file_name'].map(lambda x: x.split("_")[0])
+    elif args.split == "cat_timeseries":
+        cv = CategoryTimeSeriesSplit(**params['cross_val'])
+        groups=None
+
     eval_df = factory.cross_validate(
         X, 
         y, 
-        cv=CategoryTimeSeriesSplit(**params['cross_val']),
+        cv=cv,
+        groups=groups
     )
     eval_df.to_csv(os.path.join(exp_path, 'eval.csv'), index=False)
 

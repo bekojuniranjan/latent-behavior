@@ -38,7 +38,7 @@ params:
 
 # cross validation
 cross_val:
-  n_splits: 1
+  n_splits: 3
   category_col: file_name
   time_col: relative_time 
   test_size: 1 
