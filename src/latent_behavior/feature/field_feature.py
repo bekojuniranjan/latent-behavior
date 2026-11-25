@@ -41,12 +41,12 @@ class PacketLevelFieldFeature(BaseEstimator, TransformerMixin):
                         
                         if initial_time is None: 
                             initial_time = packet.time
-                        self.time.append(packet.time - initial_time)
+                        self.time.append(float(packet.time - initial_time))
 
         df =  pd.DataFrame({
             'file_name': self.file_name,
             'packet_id': self.packet_ids,
-            'time': self.time,
+            'relative_time': self.time,
 
             'ttl': self.ttl,
             'pkt_len': self.pkt_len,
@@ -55,6 +55,7 @@ class PacketLevelFieldFeature(BaseEstimator, TransformerMixin):
             'ip_id': self.ipid,
 
         })
+
         df['tool'] = df['file_name'].map(lambda x: x.split('.')[0].split("_")[1])
         return df
 

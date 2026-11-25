@@ -71,7 +71,7 @@ def extract_timing_features(window):
 
 
 
-class TimingFeatureExtractor(BaseEstimator, TransformerMixin):
+class WindowFeatureExtraction(BaseEstimator, TransformerMixin):
     def __init__(self):
         super().__init__() 
 
@@ -102,6 +102,6 @@ if __name__ == "__main__":
     print(pcaps_file[2:3])
     data = field_feature_extractor.fit_transform(pcaps_file[3:4])
 
-    timing_feature_extractor = TimingFeatureExtractor()
+    timing_feature_extractor = WindowFeatureExtraction()
     data = timing_feature_extractor.fit_transform(data)
     print(data)
