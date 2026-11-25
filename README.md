@@ -10,10 +10,22 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 uv sync
 ```
 
+### Activate the environment 
+```
+source .venv/bin/activate
+```
+
 ### Run the project using following command
 
 ```
-python3 -m src.latent_behavior.main.cross_val
+python3 -m src.latent_behavior.main.cross_val --run_name Latent_Behavior_experiment_random_forest --model_type random_forest
+```
+
+### For debugger 
+```
+c for continute
+n for next line 
+q for quit
 ```
 
 ### Project Directory Structure
