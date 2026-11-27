@@ -15,10 +15,12 @@ uv sync
 source .venv/bin/activate
 ```
 
-### Run the project using following command
+### Run the project in two phase
 
 ```
-python3 -m src.latent_behavior.main.cross_val --run_name Latent_Behavior_experiment_random_forest --model_type random_forest
+python3 -m src.latent_behavior.main.feature_extraction --run_name Latent_Behavior_experiment_random_forest 
+python3 -m src.latent_behavior.main.cross_val --from_run_name Latent_Behavior_experiment_random_forest --model_type random_forest --split group_kfold
+
 ```
 
 ### For debugger 
