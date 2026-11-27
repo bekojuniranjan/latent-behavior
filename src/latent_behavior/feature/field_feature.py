@@ -28,7 +28,7 @@ class PacketLevelFieldFeature(BaseEstimator, TransformerMixin):
         self.pkt_type = []
         self.dest = []
 
-        for run_id in tqdm(X['run_id'].unique()[:10]):
+        for run_id in tqdm(X['run_id'].unique()):
             full_path = f'pcaps/{run_id}.pcap'
             with PcapReader(full_path) as packets: 
                 initial_time = None

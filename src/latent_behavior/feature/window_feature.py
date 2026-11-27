@@ -46,6 +46,9 @@ def kendall_monotonicity(x):
         return 0
     return kendalltau(np.arange(len(x)), x).statistic
 
+def safe_mode(series, default=np.nan):
+    modes = series.mode()
+    return modes.iloc[0] if not modes.empty else default
 
 def extract_timing_features(window):
     attack_window = window.loc[(window['packet_type']=='SYN') | (window['packet_type']=='UDP')]
@@ -63,7 +66,7 @@ def extract_timing_features(window):
     gap_mean = attack_window['inter-arrival_time'].mean()
     gap_std = attack_window['inter-arrival_time'].std()
     ser =  pd.Series({
-        'ttl': attack_window['ttl'].mode().iloc[0],
+        'ttl': safe_mode(attack_window['ttl'], default=0),
         'pkt_len': attack_window['pkt_len'].mean(),
         
 
