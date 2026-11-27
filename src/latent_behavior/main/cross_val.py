@@ -22,12 +22,12 @@ if __name__ == "__main__":
         prog="Latent Tool Behavior",
         description="This project identify the behavior of the latent tools",
         epilog="""
-            Example Usage: python3 -m src.latent_behavior.main.cross_val
+            Example Usage: python3 -m src.latent_behavior.main.cross_val --from_run_name test --model_type random_forest --split group_kfold
         """
     )
 
     arg_parser.add_argument(
-        "--run_name",
+        "--from_run_name",
         default="Latent_Behavior_experiment",
         type=str
     )
@@ -48,19 +48,23 @@ if __name__ == "__main__":
 
     args = arg_parser.parse_args() 
 
-    exp_path = os.path.join('dump', args.run_name)
+    exp_path = os.path.join('dump', args.from_run_name)
     if not os.path.exists(exp_path):
         os.makedirs(exp_path, exist_ok=True)
 
     params = get_param()
     params['model_used'] = args.model_type
+    params['split_technique'] = args.split
 
     save_param(params, os.path.join(exp_path, "params.yaml"))
     
 
     logger.info("Latent Tool Behavior Cross-validation")
     logger.info(f"Parameters: {params}")
-    pcaps_file= [os.path.join('pcaps', p) for p in os.listdir('pcaps') if p.startswith('0')]
+
+    logger.info("Loading Features")
+    X = pd.read_csv(os.path.join(exp_path, "X_data.csv"))
+    y = np.load(os.path.join(exp_path, "y_data.npy"))
 
     logger.info("Initializing the Latent Behavior Model")
     factory = LatentBehaviorPrediction()
@@ -71,21 +75,15 @@ if __name__ == "__main__":
         model_params=params['params'].get(args.model_type)
     )
 
-    logger.info("Preprocessing pcaps files for feature extraction")
-    X, y = factory.preprocessing(pcaps=pcaps_file)
-
-    X.to_csv(os.path.join(exp_path, "X_data.csv"), index=False)
-    np.save(os.path.join(exp_path, "y_data.npy"), y)
-
-
-    logger.info("Running Cross Validation")
+    logger.info("Selecting Cross Validation Split Technique")
     if args.split == "group_kfold":
         cv = GroupKFold(n_splits=params['cross_val']['n_splits'])
-        groups = X['file_name'].map(lambda x: x.split("_")[0])
+        groups = X['run_id'].map(lambda x: x.split("_")[0])
     elif args.split == "cat_timeseries":
         cv = CategoryTimeSeriesSplit(**params['cross_val'])
         groups=None
 
+    logger.info("Starting Cross Validation")
     eval_df = factory.cross_validate(
         X, 
         y, 
