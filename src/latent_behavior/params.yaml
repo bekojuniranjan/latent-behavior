@@ -1,21 +1,18 @@
-
-# for Max Scaler
-fields_max_value:
-  source_port: 65535
-  isn: 4_294_967_295
-  ip_id: 65535
-  ttl: 255
-  tcp_window: 65535
-
 # selected features
 features_list:
-  - source_port
-  - isn
-  - ip_id 
-  - ttl 
-  - tcp_window
-  - relative_time 
-  - inter-arrival_time
+  - ttl  
+  - pkt_len  
+  - srcport_entropy  
+  - srcport_step_med  
+  - srcport_reuse  
+  - ipid_entropy  
+  - ipid_monotonic  
+  - gap_mean_ms  
+  - gap_std_ms    
+  - gap_fano  
+  - gap_burstiness   
+  - pps
+  
 
 
 # model Param 
@@ -32,8 +29,8 @@ params:
 
 # cross validation
 cross_val:
-  n_splits: 4 
-  category_col: file_name
-  time_col: packet_id 
-  test_size: 25 
+  n_splits: 3
+  category_col: run_id
+  time_col: relative_time 
+  test_size: 1 
   gap: 0

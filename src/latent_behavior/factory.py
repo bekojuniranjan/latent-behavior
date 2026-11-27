@@ -5,14 +5,11 @@ import pandas as pd
 from sklearn.pipeline import Pipeline
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.svm import SVC 
-from sklearn.preprocessing import LabelEncoder, StandardScaler
-from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import LabelEncoder
 from sklearn.model_selection import cross_validate
 
 from src.latent_behavior.feature.field_feature import PacketLevelFieldFeature
-from src.latent_behavior.feature.timing_feature import PacketLevelTimingFeatureExtractor
-from src.latent_behavior.feature.feature_union import DataFrameFeatureUnion
-from src.latent_behavior.feature.max_scaler import MaxScaler
+from src.latent_behavior.feature.window_feature import WindowFeatureExtraction
 from src.latent_behavior.feature.feature_selector import FeatureSelector
 
 class BaseFactory:
@@ -55,24 +52,16 @@ class LatentBehaviorPrediction(BaseFactory):
         }
         self.label_encoder = LabelEncoder()
 
-    def preprocessing(self, pcaps = None, target='tool'):
+    def preprocessing(self, pcaps_file_df = None, target='tool'):
         self.feature_pipeline = Pipeline([
-            (
-                "features", DataFrameFeatureUnion(
-                    transformer_list=[
-                        ("packet_level", PacketLevelFieldFeature()), 
-                        ("timing_level", PacketLevelTimingFeatureExtractor())
-                    ],
-                    on=['file_name', 'packet_id', 'tool'], how='inner'
-                ),
-            )
+            ("packet_level", PacketLevelFieldFeature()), 
+            ("timing_level", WindowFeatureExtraction())
         ])
-        df = self.feature_pipeline.fit_transform(pcaps)
-        X = df.drop(columns=[target])
+        df = self.feature_pipeline.fit_transform(pcaps_file_df)
         y = df[target].copy()
 
         y = self.label_encoder.fit_transform(y)
-        return X, y
+        return df, y
 
 
     def initialize_pipeline(
@@ -86,12 +75,14 @@ class LatentBehaviorPrediction(BaseFactory):
         model = self.models.get(model_type, RandomForestClassifier)
         if steps is None: 
             steps = [
-                (
-                    'column_transformer', ColumnTransformer([
-                        ('max_scaler', MaxScaler(fields_max_value=fields_max_value), list(fields_max_value.keys())),
-                    ], remainder='passthrough', verbose_feature_names_out=False)
-                ),
-                ('feature_selector', FeatureSelector(selected_features=selected_features)),
+                # we do not need Scaler, as we plan to use random forest, which does not necessarily requires the features to be scaled 
+                # However, if we want to use the model like logistic regression, KNN (non-tree based model), Then we will require to scale the features.
+                # 
+                #     'column_transformer', ColumnTransformer([
+                #         ('max_scaler', MaxScaler(fields_max_value=fields_max_value), list(fields_max_value.keys())),
+                #     ], remainder='passthrough', verbose_feature_names_out=False)
+                # ),
+                ('feature_selector', FeatureSelector(selected_features=selected_features)),   # this feature selector will select only those feature listed in params.yaml
                 ('model', model(**model_params))
             ]
         return super().initialize_pipeline(steps)
@@ -99,10 +90,11 @@ class LatentBehaviorPrediction(BaseFactory):
     def cross_validate(self, X, y, *args, **kwargs):
         results = cross_validate(self.pipeline, X, y, return_estimator=True, return_indices=True, *args, **kwargs)
 
-        eval_dfs, summary_metric_list = [], [] 
+        eval_dfs = []
 
         for idx, (est, indices) in enumerate(zip(results['estimator'], results['indices']['test'])):
-            eval_df = pd.DataFrame({'true': y[indices]})
+            eval_df = X.iloc[indices]
+            eval_df['true'] = y[indices]
             eval_df['pred'] = self.predict(X.iloc[indices], est)
             eval_df['fold'] = idx+1 
             eval_dfs.append(eval_df)
