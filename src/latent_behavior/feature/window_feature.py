@@ -42,7 +42,11 @@ def kendall_monotonicity(x):
         monotonicity number that range from -1 to +1
     """
     x = np.array(x)
-    if np.all(x == x[0]):
+    try:
+        if np.all(x == x[0]):
+            return 0
+    except IndexError as e: 
+        # Index error occurs when x is empty.
         return 0
     return kendalltau(np.arange(len(x)), x).statistic
 
