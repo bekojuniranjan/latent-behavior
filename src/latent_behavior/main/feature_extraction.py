@@ -22,7 +22,7 @@ if __name__ == "__main__":
         prog="Latent Tool Behavior",
         description="This project identify the behavior of the latent tools",
         epilog="""
-            Example Usage: python3 -m src.latent_behavior.main.feature_extraction --run_name test
+            Example Usage: python3 -m src.latent_behavior.main.feature_extraction --run_name test --negative_control
         """
     )
 
@@ -30,6 +30,10 @@ if __name__ == "__main__":
         "--run_name",
         default="Latent_Behavior_experiment",
         type=str
+    )
+    arg_parser.add_argument(
+        "--negative_control",
+        action='store_true'
     )
 
     args = arg_parser.parse_args() 
@@ -39,7 +43,11 @@ if __name__ == "__main__":
         os.makedirs(exp_path, exist_ok=True)
 
     logger.info("Latent Tool Behavior Cross-validation")
-    pcaps_file_df = pd.read_csv("data/main_matrix.csv")
+
+    if args.negative_control:
+        pcaps_file_df = pd.read_csv("data/negative_control.csv")
+    else:
+        pcaps_file_df = pd.read_csv("data/main_matrix.csv")
 
     logger.info("Initializing the Latent Behavior Model")
     factory = LatentBehaviorPrediction()
@@ -47,7 +55,11 @@ if __name__ == "__main__":
     logger.info("Preprocessing pcaps files for feature extraction")
     X, y = factory.preprocessing(pcaps_file_df=pcaps_file_df)
 
-    X.to_csv(os.path.join(exp_path, "X_data.csv"), index=False)
-    np.save(os.path.join(exp_path, "y_data.npy"), y)
+    if args.negative_control:
+        X.to_csv(os.path.join(exp_path, "X_negative_control_data.csv"), index=False)
+        np.save(os.path.join(exp_path, "y_negative_control_data.npy"), y)
+    else:
+        X.to_csv(os.path.join(exp_path, "X_data.csv"), index=False)
+        np.save(os.path.join(exp_path, "y_data.npy"), y)
 
 
