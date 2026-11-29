@@ -72,7 +72,7 @@ def extract_timing_features(window):
 
         "srcport_entropy":  shannon_entropy(attack_window['source_port']),
         "srcport_step_med": attack_window['source_port'].diff().abs().median(),
-        "srcport_reuse": 1 - len(np.unique(attack_window['source_port'])) / len(attack_window),   # 1 - unique_port_count / total number of packets 
+        "srcport_reuse": (1 - len(np.unique(attack_window['source_port'])) / len(attack_window)) if len(attack_window) else 0,   # 1 - unique_port_count / total number of packets 
 
 
         "ipid_entropy": shannon_entropy(attack_window['ip_id']),
@@ -110,6 +110,9 @@ class WindowFeatureExtraction(BaseEstimator, TransformerMixin):
         data = df.groupby(['run_id', 
             pd.Grouper(key='relative_time', freq='1s')
         ], as_index=False).apply(extract_timing_features)
+        data['window_id'] = data.groupby('run_id').cumcount()
+        data['row_id'] = data['run_id'] + "_w" + data['window_id'].astype(str)
+        data.drop(columns='window_id', inplace=True)
         
         # Use this code if you want rolling window slide by 1 packet 
         # rolling = df.groupby('run_id').rolling(window='1s', on='relative_time') #['inter-arrival_time'].apply(extract_timing_features)
