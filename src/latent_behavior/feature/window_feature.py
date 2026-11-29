@@ -46,30 +46,48 @@ def kendall_monotonicity(x):
         return 0
     return kendalltau(np.arange(len(x)), x).statistic
 
+def safe_mode(series, default=np.nan):
+    modes = series.mode()
+    return modes.iloc[0] if not modes.empty else default
 
 def extract_timing_features(window):
-    window['ttl'].mode()
+    attack_window = window.loc[(window['packet_type']=='SYN') | (window['packet_type']=='UDP')]
 
-    gap_mean = window['inter-arrival_time'].mean()
-    gap_std = window['inter-arrival_time'].std()
+    # Based on the requirement documents from Professor 
+    # attacker window calculates the total number of packets sent in closed mode by Target node 
+    # i.e. RST_ACK in TCP mode by target node and ICMP Unreachable in UDP mode by target node.
+    target_reset_window = window.loc[(window['packet_type'].isin(['ICMP Unreachable', 'RST_ACK']))]
+
+    # However, my assumption is: counting the number of packet the target node reset or rejects 
+    # this does not capture the behavior of attacker node. 
+    # To encode the behavior of attacker node, we need to check number of RST packet send by the attacker node
+    # in responds to SYN ACK in open mode.
+
+    gap_mean = attack_window['inter-arrival_time'].mean()
+    gap_std = attack_window['inter-arrival_time'].std()
     ser =  pd.Series({
-        'ttl': window['ttl'].mean(),
-        'pkt_len': window['pkt_len'].mean(),
+        'ttl': safe_mode(attack_window['ttl'], default=0),
+        'pkt_len': attack_window['pkt_len'].mean(),
         
 
-        "srcport_entropy":  shannon_entropy(window['source_port']),
-        "srcport_step_med": window['source_port'].diff().abs().median(),
-        "srcport_reuse": 1 - len(np.unique(window['source_port'])) / len(window),   # 1 - unique_port_count / total number of packets 
+        "srcport_entropy":  shannon_entropy(attack_window['source_port']),
+        "srcport_step_med": attack_window['source_port'].diff().abs().median(),
+        "srcport_reuse": 1 - len(np.unique(attack_window['source_port'])) / len(attack_window),   # 1 - unique_port_count / total number of packets 
 
 
-        "ipid_entropy": shannon_entropy(window['ip_id']),
-        "ipid_monotonic": kendall_monotonicity(window['ip_id']),
+        "ipid_entropy": shannon_entropy(attack_window['ip_id']),
+        "ipid_monotonic": kendall_monotonicity(attack_window['ip_id']),
 
         "gap_mean_ms": gap_mean,
         "gap_std_ms": gap_std,
         "gap_fano": gap_std**2 / gap_mean if gap_mean > 0 else np.nan,
         "gap_burstiness": (gap_std - gap_mean) / (gap_std + gap_mean),
-        "pps": len(window),
+        "pps": len(attack_window),
+
+        "kernel_rejects": len(target_reset_window),
+        "refused_ratio": len(target_reset_window) / len(attack_window),
+        "fan_out": len(attack_window['dest'].unique()),   # for fan out, we just use the number of destination node, which is always 1 as per our phase 1 experiments.
+                                                            # since, we have only 1 target node and 1 attacker node
     })
     return ser
 
@@ -85,19 +103,20 @@ class WindowFeatureExtraction(BaseEstimator, TransformerMixin):
 
     def transform(self, X):
         df = X.copy()
-        df = df.sort_values(['file_name', 'relative_time'])
-        df['inter-arrival_time'] = df.groupby('file_name')['relative_time'].diff().fillna(0) * 1000
+        df = df.sort_values(['run_id', 'relative_time'])
+        df['inter-arrival_time'] = df.groupby('run_id')['relative_time'].diff().fillna(0) * 1000
         df['relative_time'] = pd.to_datetime(df['relative_time'], unit='s')
         # rolling window slide by 1 sec at a time...
-        
-        data = df.groupby(['file_name', 'tool', 
+        data = df.groupby(['run_id', 
             pd.Grouper(key='relative_time', freq='1s')
         ], as_index=False).apply(extract_timing_features)
         
         # Use this code if you want rolling window slide by 1 packet 
-        # rolling = df.groupby('file_name').rolling(window='1s', on='relative_time') #['inter-arrival_time'].apply(extract_timing_features)
+        # rolling = df.groupby('run_id').rolling(window='1s', on='relative_time') #['inter-arrival_time'].apply(extract_timing_features)
         # for window in rolling:
         #     print(window)
+
+        data = df[['run_id','tool', 'attack', 'mode','rate_pps','repeat']].drop_duplicates().merge(data, on='run_id', how='inner')
 
         return data
         
