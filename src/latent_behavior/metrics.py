@@ -34,12 +34,6 @@ def overall_metrics(eval_df):
     }
 
 def plot_confusion_matrix(eval_df):
-    return confusion_matrix(
-        eval_df["true"],
-        eval_df["pred"]
-
-    )
-def plot_confusion_matrix(eval_df):
     y_true = eval_df["true"]
     y_pred = eval_df["pred"]
 
@@ -95,10 +89,6 @@ def metrics_by_group(eval_df, group_col):
         })
 
     return pd.DataFrame(results)
-metrics_by_group(eval_df, "attack")
-metrics_by_group(eval_df, "mode")
-metrics_by_group(eval_df, "rate_tier")
-
 
 def attack_level_metrics(eval_df):
     """
@@ -122,7 +112,8 @@ def attack_level_metrics(eval_df):
 
         for tool in sorted(
             set(attack_df["true"]) | set(attack_df["pred"])
-        ):
+        ):  
+            tool = str(tool)
             if tool in report:
                 results.append({
                     "tool": tool,
@@ -138,16 +129,17 @@ def attack_level_metrics(eval_df):
         zero_division=0
     )
 
+
     for tool in sorted(
         set(eval_df["true"]) | set(eval_df["pred"])
     ):
+        tool = str(tool)
         if tool in report:
             results.append({
                 "tool": tool,
                 "attack": "Combined",
                 "f1_score": report[tool]["f1-score"]
             })
-
     return pd.DataFrame(results)
 
 def attack_level_table(eval_df):
@@ -157,7 +149,6 @@ def attack_level_table(eval_df):
     """
 
     metrics = attack_level_metrics(eval_df)
-
     table = metrics.pivot(
         index="tool",
         columns="attack",
@@ -167,8 +158,6 @@ def attack_level_table(eval_df):
     table = table[["SYN", "UDP", "Combined"]]
 
     return table
-
-
 
 def plot_attack_level_heatmap(eval_df):
     table = attack_level_table(eval_df)
