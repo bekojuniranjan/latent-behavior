@@ -12,6 +12,9 @@ features_list:
   - gap_fano  
   - gap_burstiness   
   - pps
+  - kernel_rejects"
+  - refused_ratio
+  - fan_out
   
 
 

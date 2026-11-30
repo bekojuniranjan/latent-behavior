@@ -58,6 +58,7 @@ class LatentBehaviorPrediction(BaseFactory):
             ("timing_level", WindowFeatureExtraction())
         ])
         df = self.feature_pipeline.fit_transform(pcaps_file_df)
+        df = df.dropna()
         y = df[target].copy()
 
         y = self.label_encoder.fit_transform(y)

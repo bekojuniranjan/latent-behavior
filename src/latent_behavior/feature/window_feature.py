@@ -89,7 +89,7 @@ def extract_timing_features(window):
         "pps": len(attack_window),
 
         "kernel_rejects": len(target_reset_window),
-        "refused_ratio": len(target_reset_window) / len(attack_window),
+        "refused_ratio": len(target_reset_window) / len(attack_window)  if len(attack_window) else 0,
         "fan_out": len(attack_window['dest'].unique()),   # for fan out, we just use the number of destination node, which is always 1 as per our phase 1 experiments.
                                                             # since, we have only 1 target node and 1 attacker node
     })
