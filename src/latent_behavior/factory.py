@@ -5,7 +5,7 @@ import pandas as pd
 from sklearn.pipeline import Pipeline
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.svm import SVC 
-from sklearn.preprocessing import LabelEncoder
+from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.model_selection import cross_validate
 
 from src.latent_behavior.feature.field_feature import PacketLevelFieldFeature
@@ -84,6 +84,7 @@ class LatentBehaviorPrediction(BaseFactory):
                 #     ], remainder='passthrough', verbose_feature_names_out=False)
                 # ),
                 ('feature_selector', FeatureSelector(selected_features=selected_features)),   # this feature selector will select only those feature listed in params.yaml
+                ("scaler", StandardScaler()),
                 ('model', model(**model_params))
             ]
         return super().initialize_pipeline(steps)
