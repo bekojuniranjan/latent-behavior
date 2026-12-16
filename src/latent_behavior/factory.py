@@ -5,13 +5,14 @@ import pandas as pd
 from sklearn.pipeline import Pipeline
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.svm import SVC 
-from sklearn.preprocessing import LabelEncoder
+from sklearn.preprocessing import LabelEncoder, StandardScaler
 from sklearn.model_selection import cross_validate
 
 from src.latent_behavior.feature.field_feature import PacketLevelFieldFeature
 from src.latent_behavior.feature.window_feature import WindowFeatureExtraction
 from src.latent_behavior.feature.feature_selector import FeatureSelector
 
+from xgboost import XGBClassifier
 class BaseFactory:
     def __init__(self):
         pass 
@@ -48,7 +49,8 @@ class LatentBehaviorPrediction(BaseFactory):
 
         self.models = {
             'random_forest': RandomForestClassifier,
-            'svc': SVC
+            'svc': SVC,
+            'xgboost': XGBClassifier
         }
         self.label_encoder = LabelEncoder()
 
@@ -68,7 +70,6 @@ class LatentBehaviorPrediction(BaseFactory):
     def initialize_pipeline(
             self, 
             steps = None,
-            fields_max_value: Dict = None, 
             selected_features: List[str] = None,
             model_type: str = 'random_forest',
             model_params: dict = None
@@ -84,6 +85,7 @@ class LatentBehaviorPrediction(BaseFactory):
                 #     ], remainder='passthrough', verbose_feature_names_out=False)
                 # ),
                 ('feature_selector', FeatureSelector(selected_features=selected_features)),   # this feature selector will select only those feature listed in params.yaml
+                ("scaler", StandardScaler()),
                 ('model', model(**model_params))
             ]
         return super().initialize_pipeline(steps)

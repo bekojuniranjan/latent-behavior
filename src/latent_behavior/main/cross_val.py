@@ -36,7 +36,7 @@ if __name__ == "__main__":
         "--model_type",
         default="random_forest",
         type=str,
-        choices=['random_forest', 'svc']
+        choices=['random_forest', 'svc', 'xgboost']
     )
 
     arg_parser.add_argument(
@@ -78,7 +78,7 @@ if __name__ == "__main__":
     logger.info("Selecting Cross Validation Split Technique")
     if args.split == "group_kfold":
         cv = GroupKFold(n_splits=params['cross_val']['n_splits'])
-        groups = X['run_id'].map(lambda x: x.split("_")[0])
+        groups = X['run_id'] #.map(lambda x: x.split("_")[0])
     elif args.split == "cat_timeseries":
         cv = CategoryTimeSeriesSplit(**params['cross_val'])
         groups=None

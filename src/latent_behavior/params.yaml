@@ -12,7 +12,7 @@ features_list:
   - gap_fano  
   - gap_burstiness   
   - pps
-  - kernel_rejects"
+  - kernel_rejects
   - refused_ratio
   - fan_out
   
@@ -25,7 +25,6 @@ params:
     max_depth: 20
     n_jobs: 2
     min_samples_leaf: 5
-    min_impurity_decrease: 0.1
   svc:
     kernel: rbf
 
