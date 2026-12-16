@@ -36,7 +36,7 @@ if __name__ == "__main__":
         "--model_type",
         default="random_forest",
         type=str,
-        choices=['random_forest', 'svc']
+        choices=['random_forest', 'svc', 'xgboost']
     )
 
     arg_parser.add_argument(
