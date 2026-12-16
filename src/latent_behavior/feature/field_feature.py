@@ -59,7 +59,7 @@ class PacketLevelFieldFeature(BaseEstimator, TransformerMixin):
                         elif TCP in packet and packet[TCP].flags.R and not packet[TCP].flags.A:
                             self.pkt_type.append('RST')
                         elif TCP in packet and packet[TCP].flags.R and packet[TCP].flags.A:
-                            self.pkt_type.append("RST ACK")
+                            self.pkt_type.append("RST_ACK")
                         elif ICMP in packet and packet[ICMP].type == 3:
                             self.pkt_type.append("ICMP Unreachable")
                         elif TCP in packet:
